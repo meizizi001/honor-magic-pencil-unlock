@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="xposed_scope">
+        <item>com.ss.android.ugc.aweme</item>
+        <item>tv.danmaku.bili</item>
+        <item>com.tencent.mobileqq</item>
+        <item>com.tencent.mm</item>
+        <item>com.google.android.youtube</item>
+        <item>com.hihonor.android.launcher</item>
+        <item>com.hihonor.stylus.floatmenu</item>
+        <item>com.apple.android.music</item>
+        <item>com.netease.cloudmusic</item>
+        <item>com.kugou.android.lite</item>
+</string-array>
+</resources>

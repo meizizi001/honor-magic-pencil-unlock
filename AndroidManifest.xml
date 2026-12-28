@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.meizizi.penflip"
+    android:versionCode="82"
+    android:versionName="6.31">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
+    <queries>
+        <package android:name="com.ss.android.ugc.aweme"/>
+        <package android:name="tv.danmaku.bili"/>
+        <package android:name="com.tencent.mobileqq"/>
+        <package android:name="com.tencent.mm"/>
+        <package android:name="com.google.android.youtube"/>
+        <package android:name="com.apple.android.music"/>
+        <package android:name="com.netease.cloudmusic"/>
+        <package android:name="com.kugou.android.lite"/>
+    </queries>
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
+    <uses-permission android:name="android.permission.WRITE_SETTINGS"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <application android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="解锁荣耀手写笔" android:icon="@mipmap/ic_launcher" android:hasCode="true">
+        <provider android:name="io.github.libxposed.service.XposedProvider"
+            android:authorities="com.meizizi.penflip.XposedService"
+            android:exported="true"/>
+    <activity android:name=".SettingsActivity" android:exported="true" android:label="解锁荣耀手写笔">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+                <category android:name="de.robv.android.xposed.category.MODULE_SETTINGS"/>
+            </intent-filter>
+        </activity>
+        <activity android:name=".LogActivity" android:exported="false" android:label="异常日志"/>
+        <receiver android:name=".BootReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>
