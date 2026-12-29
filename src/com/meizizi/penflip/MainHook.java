@@ -111,6 +111,7 @@ public class MainHook implements IXposedHookLoadPackage {
                                 int laser = intended >= 0 ? intended
                                     : (sl >= 0 ? sl : android.provider.Settings.Global.getInt(
                                         ctx.getContentResolver(), "air_mouse_laser_pointer_state", 0));
+                                if (turn == 1 && laser == 1) turn = 0;
                                 android.provider.Settings.Global.putInt(ctx.getContentResolver(),
                                     "air_mouse_turn_page_state", turn);
                                 android.provider.Settings.Global.putInt(ctx.getContentResolver(),
@@ -324,51 +325,25 @@ public class MainHook implements IXposedHookLoadPackage {
                     if (tool == MotionEvent.TOOL_TYPE_FINGER) return;
                     XSharedPreferences prefs = new XSharedPreferences("com.meizizi.penflip", "penflip");
                     // Laser mode: pen slide arrives as mouse-wheel scroll
-                    // (REL_WHEEL +-1), which scrolls very slowly. Dispatch a
-                    // single event with the scroll axis scaled by the slider;
-                    // repeating identical events is ignored by some apps.
+                    // (REL_WHEEL +-1) at the cursor position. Convert it to
+                    // a simulated finger swipe at that exact position, with
+                    // distance scaled by the laser speed slider.
                     if (e.getActionMasked() == MotionEvent.ACTION_SCROLL
                             && e.getDevice() != null
                             && e.getDevice().getName() != null
-                            && e.getDevice().getName().contains("Magic-Pencil")
-                            && !scrollReentry) {
-                        int mult = prefs.getInt("laserScroll", 3);
-                        if (mult > 1) {
-                            try {
-                                int pc = e.getPointerCount();
-                                MotionEvent.PointerProperties[] props =
-                                        new MotionEvent.PointerProperties[pc];
-                                MotionEvent.PointerCoords[] coords =
-                                        new MotionEvent.PointerCoords[pc];
-                                for (int i = 0; i < pc; i++) {
-                                    props[i] = new MotionEvent.PointerProperties();
-                                    e.getPointerProperties(i, props[i]);
-                                    coords[i] = new MotionEvent.PointerCoords();
-                                    e.getPointerCoords(i, coords[i]);
-                                    coords[i].setAxisValue(MotionEvent.AXIS_VSCROLL,
-                                            e.getAxisValue(MotionEvent.AXIS_VSCROLL, i) * mult);
-                                    coords[i].setAxisValue(MotionEvent.AXIS_HSCROLL,
-                                            e.getAxisValue(MotionEvent.AXIS_HSCROLL, i) * mult);
-                                }
-                                MotionEvent scaled = MotionEvent.obtain(
-                                        e.getDownTime(), e.getEventTime(), e.getAction(),
-                                        pc, props, coords, e.getMetaState(), e.getButtonState(),
-                                        e.getXPrecision(), e.getYPrecision(), e.getDeviceId(),
-                                        e.getEdgeFlags(), e.getSource(), e.getFlags());
-                                Activity act2 = (Activity) param.thisObject;
-                                scrollReentry = true;
-                                act2.dispatchGenericMotionEvent(scaled);
-                                scrollReentry = false;
-                                scaled.recycle();
-                                param.setResult(true);
-                                XposedBridge.log("PenFlip laser scroll scaled x" + mult
-                                        + " v=" + e.getAxisValue(MotionEvent.AXIS_VSCROLL)
-                                        + " pkg=" + pkg);
-                                return;
-                            } catch (Throwable t) {
-                                scrollReentry = false;
-                                XposedBridge.log("PenFlip laser scroll err " + t);
-                            }
+                            && e.getDevice().getName().contains("Magic-Pencil")) {
+                        float v = e.getAxisValue(MotionEvent.AXIS_VSCROLL);
+                        if (v != 0) {
+                            int mult = prefs.getInt("laserScroll", 3);
+                            int sens = Math.min(100,
+                                    prefs.getInt("sensitivity", 50) * mult / 2);
+                            swipeAt((Activity) param.thisObject, v < 0, sens,
+                                    e.getX(), e.getY());
+                            param.setResult(true);
+                            XposedBridge.log("PenFlip laser swipe at cursor x=" + e.getX()
+                                    + " y=" + e.getY() + " v=" + v + " sens=" + sens
+                                    + " pkg=" + pkg);
+                            return;
                         }
                     }
                     if (!prefs.getBoolean("enabled", true) || !prefs.getBoolean("cursor", true)) return;
@@ -539,6 +514,43 @@ public class MainHook implements IXposedHookLoadPackage {
         }
     }
 
+    private void swipeAt(Activity act, final boolean next, int sens,
+                         final float cx, final float cy) {
+        try {
+            final View decor = act.getWindow().getDecorView();
+            int w = decor.getWidth(), h = decor.getHeight();
+            if (w <= 0 || h <= 0) return;
+            float frac = 0.10f + (sens / 100f) * 0.45f;
+            float half = h * frac / 2f;
+            float centerY = Math.max(half + 10, Math.min(h - half - 10, cy));
+            final float x = Math.max(10, Math.min(w - 10, cx));
+            final float y1 = next ? centerY + half : centerY - half;
+            final float y2 = next ? centerY - half : centerY + half;
+            final long t0 = SystemClock.uptimeMillis();
+            XSharedPreferences sp = new XSharedPreferences("com.meizizi.penflip", "penflip");
+            final int totalMs = Math.max(40, Math.min(300, sp.getInt("swipeMs", 160)));
+            final int steps = Math.max(3, totalMs / 16);
+            final long stepMs = Math.max(8L, (long) totalMs / steps);
+            decor.post(new Runnable() {
+                public void run() {
+                    decor.dispatchTouchEvent(touch(t0, MotionEvent.ACTION_DOWN, x, y1));
+                    for (int i = 1; i <= steps; i++) {
+                        final int step = i;
+                        decor.postDelayed(new Runnable() {
+                            public void run() {
+                                float y = y1 + (y2 - y1) * step / steps;
+                                int action = step == steps ? MotionEvent.ACTION_UP : MotionEvent.ACTION_MOVE;
+                                decor.dispatchTouchEvent(touch(t0, action, x, y));
+                            }
+                        }, step * stepMs);
+                    }
+                }
+            });
+        } catch (Throwable t) {
+            XposedBridge.log("PenFlip swipeAt failed: " + t);
+        }
+    }
+
     static class PenFlipCallback implements android.view.Window.Callback {
         private final android.view.Window.Callback orig;
         private final Activity act;
@@ -630,6 +642,20 @@ public class MainHook implements IXposedHookLoadPackage {
                                 "penflip_laser_intended", now ? 1 : 0);
                         dispatchPen(ctx, key, now);
                         applyChecked(cb, now);
+                        // Single-choice: turning one on turns the other off,
+                        // avoiding gesture conflicts between the two modes.
+                        if (now) {
+                            String otherKey = "air_mouse_laser_pointer_state".equals(key)
+                                    ? "air_mouse_turn_page_state"
+                                    : "air_mouse_laser_pointer_state";
+                            android.provider.Settings.Global.putInt(
+                                ctx.getContentResolver(), otherKey, 0);
+                            if ("air_mouse_laser_pointer_state".equals(otherKey))
+                                android.provider.Settings.Global.putInt(
+                                    ctx.getContentResolver(), "penflip_laser_intended", 0);
+                            dispatchPen(ctx, otherKey, false);
+                            applyChecked(other, false);
+                        }
                         // Re-assert both displays in case the system reacts
                         // to the value change and repaints single-choice.
                         cb.postDelayed(refreshBoth, 120);

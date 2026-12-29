@@ -25,9 +25,11 @@ public class SettingsActivity extends Activity {
     // Bump together with AndroidManifest versionName on every release;
     // the changelog is shown in this interface and popped up once
     // after each update.
-    private static final String VERSION = "6.35";
+    private static final String VERSION = "6.36";
     private static final String CHANGELOG =
-            "v6.35 更新日志\n"
+            "v6.36 更新日志\n"
+            + "· 隔空翻页与激光笔改为单选：开一个自动关另一个，避免手势冲突；激光笔滑动改为在光标位置模拟手指滑动\n"
+            + "v6.35\n"
             + "· 修复激光笔滑动加速在 WPS 不生效：改为放大滚轮信号本身，不再重复发送相同事件\n"
             + "v6.34\n"
             + "· 激光笔模式滑动速度调节：笔滑滚轮滚动倍数 1–10 倍（默认 3 倍），新增 WPS 适配\n"
@@ -347,7 +349,13 @@ public class SettingsActivity extends Activity {
         masterSwitch.setOnCheckedChangeListener((v, checked) -> {
             prefs.edit().putBoolean("enabled", checked).apply();
             gateFf.run();
-            if (!syncingUi) syncSystemState("air_mouse_turn_page_state", checked);
+            if (!syncingUi) {
+                syncSystemState("air_mouse_turn_page_state", checked);
+                if (checked) {
+                    syncSystemState("air_mouse_laser_pointer_state", false);
+                    if (laserRefresh != null) laserRefresh.run();
+                }
+            }
         });
         gateFf.run();
         LinearLayout laserCard = rightBox;
@@ -369,8 +377,16 @@ public class SettingsActivity extends Activity {
             laserModeOn[0] = on;
             prefs.edit().putBoolean("desktopLaser", on).apply();
             syncSystemState("air_mouse_laser_pointer_state", on);
-            if (on) syncSystemState("air_mouse_turn_page_state",
-                    prefs.getBoolean("enabled", true));
+            if (on) {
+                syncSystemState("air_mouse_turn_page_state", false);
+                prefs.edit().putBoolean("enabled", false).apply();
+                if (masterSwitchRef != null) {
+                    syncingUi = true;
+                    masterSwitchRef.setChecked(false);
+                    syncingUi = false;
+                }
+                if (gateFfRef != null) gateFfRef.run();
+            }
             markLaser.run();
             Toast.makeText(this, on ? "激光笔已开启，系统设置已同步"
                     : "激光笔已关闭，系统设置已同步", Toast.LENGTH_LONG).show();
