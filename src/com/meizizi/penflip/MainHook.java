@@ -41,11 +41,37 @@ public class MainHook implements IXposedHookLoadPackage {
                 && !"com.apple.android.music".equals(pkg)
                 && !"com.netease.cloudmusic".equals(pkg)
                 && !"com.kugou.android.lite".equals(pkg)
-                && !"com.hihonor.stylus.floatmenu".equals(pkg)) return;
+                && !"com.hihonor.stylus.floatmenu".equals(pkg)
+                && !"com.hihonor.hnbluetoothpencilmanager".equals(pkg)) return;
         final boolean isMusic = "com.apple.android.music".equals(pkg)
                 || "com.netease.cloudmusic".equals(pkg)
                 || "com.kugou.android.lite".equals(pkg);
         final boolean isLauncher = "com.hihonor.android.launcher".equals(pkg);
+        if ("com.hihonor.hnbluetoothpencilmanager".equals(pkg)
+                || "com.hihonor.stylus.floatmenu".equals(pkg)) {
+            // Diagnostic: log every key/motion reaching the pen system
+            // apps, to find where the laser-mode double-tap signal goes.
+            try {
+                XposedHelpers.findAndHookMethod(Activity.class, "dispatchKeyEvent",
+                    KeyEvent.class, new XC_MethodHook() {
+                        @Override protected void beforeHookedMethod(MethodHookParam param) {
+                            KeyEvent e = (KeyEvent) param.args[0];
+                            XposedBridge.log("PenFlip sys key code=" + e.getKeyCode()
+                                + " scan=" + e.getScanCode() + " action=" + e.getAction()
+                                + " " + pkg);
+                        }
+                    });
+                XposedHelpers.findAndHookMethod(Activity.class, "dispatchGenericMotionEvent",
+                    MotionEvent.class, new XC_MethodHook() {
+                        @Override protected void beforeHookedMethod(MethodHookParam param) {
+                            MotionEvent e = (MotionEvent) param.args[0];
+                            if (e.getActionMasked() != MotionEvent.ACTION_HOVER_MOVE)
+                                XposedBridge.log("PenFlip sys motion action=" + e.getActionMasked()
+                                    + " btn=" + e.getButtonState() + " " + pkg);
+                        }
+                    });
+            } catch (Throwable t) { XposedBridge.log("PenFlip sys diag err " + t); }
+        }
         if ("com.hihonor.stylus.floatmenu".equals(pkg)) {
             try {
                 Class<?> prefCls = Class.forName(
