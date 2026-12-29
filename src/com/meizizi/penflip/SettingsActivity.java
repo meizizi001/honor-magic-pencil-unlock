@@ -25,9 +25,14 @@ public class SettingsActivity extends Activity {
     // Bump together with AndroidManifest versionName on every release;
     // the changelog is shown in this interface and popped up once
     // after each update.
-    private static final String VERSION = "6.46";
+    private static final String VERSION = "6.48";
     private static final String CHANGELOG =
-            "v6.46 更新日志\n"
+            "v6.48 更新日志\n"
+            + "· 适配图库双击功能（作用域需勾选图库）\n"
+            + "v6.47\n"
+            + "· 修复荣耀笔记滑动没反应\n"
+            + "· 赞赏码方框移到激光笔模式下面\n"
+            + "v6.46\n"
             + "· 应用大方框合并进隔空翻页方框\n"
             + "· 双击模式下位置按钮变双击位置：左侧/中间/右侧\n"
             + "v6.45\n"
@@ -317,7 +322,7 @@ public class SettingsActivity extends Activity {
             new Thread(() -> {
                 try {
                     Process p = Runtime.getRuntime().exec(new String[]{"su", "-c",
-                        "am force-stop com.ss.android.ugc.aweme; am force-stop tv.danmaku.bili; am force-stop com.tencent.mobileqq; am force-stop com.tencent.mm; am force-stop com.google.android.youtube; am force-stop com.apple.android.music; am force-stop com.netease.cloudmusic; am force-stop com.kugou.android.lite; am force-stop com.hihonor.stylus.floatmenu; am force-stop com.hihonor.android.launcher; am force-stop cn.wps.moffice_eng; am force-stop com.hihonor.notepad"});
+                        "am force-stop com.ss.android.ugc.aweme; am force-stop tv.danmaku.bili; am force-stop com.tencent.mobileqq; am force-stop com.tencent.mm; am force-stop com.google.android.youtube; am force-stop com.apple.android.music; am force-stop com.netease.cloudmusic; am force-stop com.kugou.android.lite; am force-stop com.hihonor.stylus.floatmenu; am force-stop com.hihonor.android.launcher; am force-stop cn.wps.moffice_eng; am force-stop com.hihonor.notepad; am force-stop com.hihonor.photos"});
                     p.waitFor();
                 } catch (Exception ignored) {}
             }).start();
@@ -532,8 +537,9 @@ public class SettingsActivity extends Activity {
                         LinearLayout.LayoutParams.MATCH_PARENT, 1);
         qrLp.setMargins(narrow ? 0 : dp(12), 0, 0, 0);
         appRow.addView(qrCol, qrLp);
-        label(qrCol, "赞赏", 18, 0xFF111111, true).setPadding(dp(4), dp(16), 0, 0);
-        LinearLayout qrCard = card(qrCol);
+        qrCol.setVisibility(android.view.View.GONE);
+        label(rightBox, "赞赏", 18, 0xFF111111, true).setPadding(dp(4), dp(16), 0, 0);
+        LinearLayout qrCard = card(rightBox);
         qrCard.setLayoutParams(narrow
                 ? new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT)
@@ -558,6 +564,7 @@ public class SettingsActivity extends Activity {
         addAppRow(swCard, "YouTube", "com.google.android.youtube", "youtube");
         addAppRow(swCard, "WPS", "cn.wps.moffice_eng", "wps");
         addAppRow(swCard, "荣耀笔记", "com.hihonor.notepad", "notepad");
+        addAppRow(swCard, "图库", "com.hihonor.photos", "photos");
         addAppRow(swCard, "MD3音乐（上滑上一首/下滑下一首）", "com.apple.android.music", "md3music", true);
         addAppRow(swCard, "网易云音乐（上滑上一首/下滑下一首）", "com.netease.cloudmusic", "netease", true);
         addAppRow(swCard, "酷狗概念版（上滑上一首/下滑下一首）", "com.kugou.android.lite", "kugou", true);

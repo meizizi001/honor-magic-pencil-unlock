@@ -38,6 +38,7 @@ public class MainHook implements IXposedHookLoadPackage {
                 && !"com.google.android.youtube".equals(pkg)
                 && !"cn.wps.moffice_eng".equals(pkg)
                 && !"com.hihonor.notepad".equals(pkg)
+                && !"com.hihonor.photos".equals(pkg)
                 && !"com.hihonor.android.launcher".equals(pkg)
                 && !"com.apple.android.music".equals(pkg)
                 && !"com.netease.cloudmusic".equals(pkg)
@@ -224,7 +225,10 @@ public class MainHook implements IXposedHookLoadPackage {
                         : "com.tencent.mm".equals(pkg) ? "wechat"
                         : "com.apple.android.music".equals(pkg) ? "md3music"
                         : "com.netease.cloudmusic".equals(pkg) ? "netease"
-                        : "com.kugou.android.lite".equals(pkg) ? "kugou" : "youtube";
+                        : "com.kugou.android.lite".equals(pkg) ? "kugou"
+                        : "cn.wps.moffice_eng".equals(pkg) ? "wps"
+                        : "com.hihonor.notepad".equals(pkg) ? "notepad"
+                        : "com.hihonor.photos".equals(pkg) ? "photos" : "youtube";
                     if (!prefs.getBoolean(key, true)) return;
                     if (e.getAction() == KeyEvent.ACTION_DOWN) {
                         Activity act = (Activity) param.thisObject;
