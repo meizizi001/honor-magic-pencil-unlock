@@ -199,7 +199,8 @@ public class MainHook implements IXposedHookLoadPackage {
                     // Turn-page double-tap click: simulate double-clicking
                     // the screen at the cursor position.
                     if (code == 755 && e.getAction() == KeyEvent.ACTION_DOWN
-                            && prefs.getBoolean("turnTap", true)) {
+                            && prefs.getBoolean("turnTap", true)
+                            && !prefs.getBoolean("fastforward", false)) {
                         Activity act0 = (Activity) param.thisObject;
                         View decor0 = act0.getWindow().getDecorView();
                         String pos = prefs.getString("tapPos_" + pkg, "center");

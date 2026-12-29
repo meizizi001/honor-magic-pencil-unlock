@@ -25,9 +25,11 @@ public class SettingsActivity extends Activity {
     // Bump together with AndroidManifest versionName on every release;
     // the changelog is shown in this interface and popped up once
     // after each update.
-    private static final String VERSION = "6.48";
+    private static final String VERSION = "6.49";
     private static final String CHANGELOG =
-            "v6.48 更新日志\n"
+            "v6.49 更新日志\n"
+            + "· 修复切换到双击倍速后仍模拟双击的 bug\n"
+            + "v6.48\n"
             + "· 适配图库双击功能（作用域需勾选图库）\n"
             + "v6.47\n"
             + "· 修复荣耀笔记滑动没反应\n"
