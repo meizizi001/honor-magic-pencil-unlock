@@ -172,9 +172,10 @@ public class MainHook implements IXposedHookLoadPackage {
                     // at the cursor position, in launcher and text apps too.
                     if (code == 755 && e.getAction() == KeyEvent.ACTION_DOWN) {
                         Activity act0 = (Activity) param.thisObject;
-                        int laserOn = android.provider.Settings.Global.getInt(
-                                act0.getContentResolver(), "air_mouse_laser_pointer_state", 0);
-                        if (laserOn == 1 && lastCursorX >= 0) {
+                        // Do not gate on the system laser value: it can read
+                        // 0 while the pen is in laser mode, which silently
+                        // disabled the action. Switches + cursor decide.
+                        if (lastCursorX >= 0) {
                             boolean tapOn = prefs.getBoolean("laserTap", true);
                             boolean ffOn = prefs.getBoolean("laserFf", false);
                             if (ffOn && !isLauncher && !"cn.wps.moffice_eng".equals(pkg)) {

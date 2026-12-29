@@ -25,9 +25,11 @@ public class SettingsActivity extends Activity {
     // Bump together with AndroidManifest versionName on every release;
     // the changelog is shown in this interface and popped up once
     // after each update.
-    private static final String VERSION = "6.38";
+    private static final String VERSION = "6.39";
     private static final String CHANGELOG =
-            "v6.38 更新日志\n"
+            "v6.39 更新日志\n"
+            + "· 修复双击笔身不生效（不再被系统激光值误拦）；点击与倍速改为单选，开一个自动关另一个\n"
+            + "v6.38\n"
             + "· 激光笔方框新增双击笔身点击/倍速开关：桌面与文字应用全局生效，动作严格在光标位置\n"
             + "v6.37\n"
             + "· 修复激光笔滑一次屏幕滑好几次：一次笔滑发出一串滚轮信号，只认第一个，后续重复信号按回程键窗口忽略\n"
@@ -212,6 +214,7 @@ public class SettingsActivity extends Activity {
     private Runnable laserRefresh;
     private Switch masterSwitchRef;
     private Runnable gateFfRef;
+    private Switch laserFfSwRef;
     private boolean syncingUi = false;
     // Write a system air-mouse state and tell the pen, so APK toggles and
     // the system settings page always agree.
@@ -403,12 +406,18 @@ public class SettingsActivity extends Activity {
         laserCard.addView(laserBtn, laserLp);
         Switch laserTapSw = makeSwitch("双击笔身点击（光标位置双击）", "laserTap");
         laserCard.addView(laserTapSw);
-        laserTapSw.setOnCheckedChangeListener((v, c) ->
-            prefs.edit().putBoolean("laserTap", c).apply());
+        laserTapSw.setOnCheckedChangeListener((v, c) -> {
+            prefs.edit().putBoolean("laserTap", c).apply();
+            if (c && laserFfSwRef != null && laserFfSwRef.isChecked())
+                laserFfSwRef.setChecked(false);
+        });
         Switch laserFfSw = makeSwitch("双击笔身倍速（光标位置按住）", "laserFf");
         laserCard.addView(laserFfSw);
-        laserFfSw.setOnCheckedChangeListener((v, c) ->
-            prefs.edit().putBoolean("laserFf", c).apply());
+        laserFfSwRef = laserFfSw;
+        laserFfSw.setOnCheckedChangeListener((v, c) -> {
+            prefs.edit().putBoolean("laserFf", c).apply();
+            if (c && laserTapSw.isChecked()) laserTapSw.setChecked(false);
+        });
         addSlider(laserCard, "激光笔滑动速度", "laserScroll", 3, 9,
             v -> (v + 1) + " 倍",
             "激光笔模式下滑动笔身滚动屏幕的倍数，越大滚得越快（默认 3 倍）",
