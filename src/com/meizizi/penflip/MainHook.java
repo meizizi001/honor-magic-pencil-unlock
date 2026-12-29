@@ -201,8 +201,11 @@ public class MainHook implements IXposedHookLoadPackage {
                             && prefs.getBoolean("turnTap", true)) {
                         Activity act0 = (Activity) param.thisObject;
                         View decor0 = act0.getWindow().getDecorView();
-                        float cx0 = lastCursorX >= 0 ? lastCursorX : decor0.getWidth() / 2f;
-                        float cy0 = lastCursorY >= 0 ? lastCursorY : decor0.getHeight() / 2f;
+                        String pos = prefs.getString("tapPos_" + pkg, "center");
+                        float cx0 = "left".equals(pos) ? decor0.getWidth() * 0.15f
+                                : "right".equals(pos) ? decor0.getWidth() * 0.85f
+                                : decor0.getWidth() / 2f;
+                        float cy0 = decor0.getHeight() / 2f;
                         decor0.post(() -> {
                             tap(decor0, SystemClock.uptimeMillis(), cx0, cy0);
                             decor0.postDelayed(() ->

@@ -25,9 +25,12 @@ public class SettingsActivity extends Activity {
     // Bump together with AndroidManifest versionName on every release;
     // the changelog is shown in this interface and popped up once
     // after each update.
-    private static final String VERSION = "6.45";
+    private static final String VERSION = "6.46";
     private static final String CHANGELOG =
-            "v6.45 更新日志\n"
+            "v6.46 更新日志\n"
+            + "· 应用大方框合并进隔空翻页方框\n"
+            + "· 双击模式下位置按钮变双击位置：左侧/中间/右侧\n"
+            + "v6.45\n"
             + "· 双击点击默认开启，与双击倍速严格二选一\n"
             + "· 适配荣耀桌面双击打开应用、荣耀笔记双击点击\n"
             + "v6.44\n"
@@ -371,6 +374,7 @@ public class SettingsActivity extends Activity {
         turnTapSw.setOnCheckedChangeListener((v, checked) -> {
             prefs.edit().putBoolean("turnTap", checked).apply();
             if (checked && ffSwitch.isChecked()) ffSwitch.setChecked(false);
+            updateFfSideEnabled();
         });
         Runnable gateFf = () -> {
             boolean en = prefs.getBoolean("enabled", true);
@@ -512,7 +516,7 @@ public class SettingsActivity extends Activity {
                         LinearLayout.LayoutParams.WRAP_CONTENT)
                 : new LinearLayout.LayoutParams(0,
                         LinearLayout.LayoutParams.MATCH_PARENT, 1));
-        label(appCol, "应用", 18, 0xFF111111, true).setPadding(dp(4), dp(16), 0, 0);
+        appCol.setVisibility(android.view.View.GONE);
         LinearLayout appCard = card(appCol);
         appCard.setLayoutParams(narrow
                 ? new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
@@ -547,16 +551,16 @@ public class SettingsActivity extends Activity {
         } catch (Exception ignored) {}
         label(qrCard, "免责声明：本模块由 AI Agent 制作，仅供个人学习交流使用，如若侵权请联系删除。使用者须自行承担因安装使用造成的设备异常、数据丢失等一切风险，作者不承担任何责任。",
                 13, 0xFF8A8F98, false).setPadding(0, dp(12), 0, 0);
-        addAppRow(appCard, "抖音", "com.ss.android.ugc.aweme", "douyin");
-        addAppRow(appCard, "哔哩哔哩", "tv.danmaku.bili", "bilibili");
-        addAppRow(appCard, "QQ", "com.tencent.mobileqq", "qq");
-        addAppRow(appCard, "微信", "com.tencent.mm", "wechat");
-        addAppRow(appCard, "YouTube", "com.google.android.youtube", "youtube");
-        addAppRow(appCard, "WPS", "cn.wps.moffice_eng", "wps");
-        addAppRow(appCard, "荣耀笔记", "com.hihonor.notepad", "notepad");
-        addAppRow(appCard, "MD3音乐（上滑上一首/下滑下一首）", "com.apple.android.music", "md3music", true);
-        addAppRow(appCard, "网易云音乐（上滑上一首/下滑下一首）", "com.netease.cloudmusic", "netease", true);
-        addAppRow(appCard, "酷狗概念版（上滑上一首/下滑下一首）", "com.kugou.android.lite", "kugou", true);
+        addAppRow(swCard, "抖音", "com.ss.android.ugc.aweme", "douyin");
+        addAppRow(swCard, "哔哩哔哩", "tv.danmaku.bili", "bilibili");
+        addAppRow(swCard, "QQ", "com.tencent.mobileqq", "qq");
+        addAppRow(swCard, "微信", "com.tencent.mm", "wechat");
+        addAppRow(swCard, "YouTube", "com.google.android.youtube", "youtube");
+        addAppRow(swCard, "WPS", "cn.wps.moffice_eng", "wps");
+        addAppRow(swCard, "荣耀笔记", "com.hihonor.notepad", "notepad");
+        addAppRow(swCard, "MD3音乐（上滑上一首/下滑下一首）", "com.apple.android.music", "md3music", true);
+        addAppRow(swCard, "网易云音乐（上滑上一首/下滑下一首）", "com.netease.cloudmusic", "netease", true);
+        addAppRow(swCard, "酷狗概念版（上滑上一首/下滑下一首）", "com.kugou.android.lite", "kugou", true);
         updateFfSideEnabled();
 
 
@@ -653,24 +657,38 @@ public class SettingsActivity extends Activity {
         if (narrowUi) sw.setTextSize(15);
         row.addView(sw, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         if (music) { parent.addView(row); return; }
-        if (!narrowUi) label(row, "快进位置", 13, 0xFF8A8F98, false);
+        final android.widget.TextView posLab = narrowUi ? null
+                : label(row, "快进位置", 13, 0xFF8A8F98, false);
         final Button left = new Button(this); left.setText("左侧");
+        final Button center = new Button(this); center.setText("中间");
         final Button right = new Button(this); right.setText("右侧");
         final String sideKey = "ffSide_" + pkg;
+        final String tapKey = "tapPos_" + pkg;
         Runnable mark = () -> {
-            boolean isLeft = "left".equals(prefs.getString(sideKey, prefs.getString("ffSide", "right")));
-            boolean en = prefs.getBoolean("fastforward", true);
-            left.setBackground(cardBg(!en ? 0xFFE3E5EA : isLeft ? 0xFF2F6BFF : 0xFFE3E5EA, 10));
-            right.setBackground(cardBg(!en ? 0xFFE3E5EA : !isLeft ? 0xFF2F6BFF : 0xFFE3E5EA, 10));
-            left.setTextColor(en && isLeft ? 0xFFFFFFFF : 0xFF8A8F98);
-            right.setTextColor(en && !isLeft ? 0xFFFFFFFF : 0xFF8A8F98);
+            boolean tapMode = prefs.getBoolean("turnTap", true);
+            if (posLab != null) posLab.setText(tapMode ? "双击位置" : "快进位置");
+            String cur = tapMode ? prefs.getString(tapKey, "center")
+                    : prefs.getString(sideKey, prefs.getString("ffSide", "right"));
+            boolean en = tapMode || prefs.getBoolean("fastforward", true);
+            Button[] bs = {left, center, right};
+            String[] vs = {"left", "center", "right"};
+            for (int i = 0; i < 3; i++) {
+                boolean sel = vs[i].equals(cur) && (tapMode || i != 1);
+                bs[i].setBackground(cardBg(en && sel ? 0xFF2F6BFF : 0xFFE3E5EA, 10));
+                bs[i].setTextColor(en && sel ? 0xFFFFFFFF : 0xFF8A8F98);
+                bs[i].setVisibility(!tapMode && i == 1
+                        ? android.view.View.GONE : android.view.View.VISIBLE);
+            }
         };
-        left.setOnClickListener(v -> { prefs.edit().putString(sideKey, "left").apply(); mark.run(); });
-        right.setOnClickListener(v -> { prefs.edit().putString(sideKey, "right").apply(); mark.run(); });
-        left.setTag(mark); right.setTag(mark);
-        ffSideBtns.add(left); ffSideBtns.add(right);
-        gated.add(left); gated.add(right);
-        for (Button btn : new Button[]{left, right}) {
+        left.setOnClickListener(v -> { prefs.edit().putString(
+                prefs.getBoolean("turnTap", true) ? tapKey : sideKey, "left").apply(); mark.run(); });
+        center.setOnClickListener(v -> { prefs.edit().putString(tapKey, "center").apply(); mark.run(); });
+        right.setOnClickListener(v -> { prefs.edit().putString(
+                prefs.getBoolean("turnTap", true) ? tapKey : sideKey, "right").apply(); mark.run(); });
+        left.setTag(mark); center.setTag(mark); right.setTag(mark);
+        ffSideBtns.add(left); ffSideBtns.add(center); ffSideBtns.add(right);
+        gated.add(left); gated.add(center); gated.add(right);
+        for (Button btn : new Button[]{left, center, right}) {
             btn.setTextSize(narrowUi ? 13 : 16);
             btn.setSingleLine(true);
             btn.setPadding(dp(2), 0, dp(2), 0);
@@ -684,7 +702,8 @@ public class SettingsActivity extends Activity {
     }
 
     private void updateFfSideEnabled() {
-        boolean en = prefs.getBoolean("fastforward", true);
+        boolean en = prefs.getBoolean("turnTap", true)
+                || prefs.getBoolean("fastforward", true);
         for (Button btn : ffSideBtns) {
             btn.setEnabled(en);
             Object tag = btn.getTag();
