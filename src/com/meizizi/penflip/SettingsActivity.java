@@ -25,9 +25,11 @@ public class SettingsActivity extends Activity {
     // Bump together with AndroidManifest versionName on every release;
     // the changelog is shown in this interface and popped up once
     // after each update.
-    private static final String VERSION = "6.37";
+    private static final String VERSION = "6.38";
     private static final String CHANGELOG =
-            "v6.37 更新日志\n"
+            "v6.38 更新日志\n"
+            + "· 激光笔方框新增双击笔身点击/倍速开关：桌面与文字应用全局生效，动作严格在光标位置\n"
+            + "v6.37\n"
             + "· 修复激光笔滑一次屏幕滑好几次：一次笔滑发出一串滚轮信号，只认第一个，后续重复信号按回程键窗口忽略\n"
             + "v6.36\n"
             + "· 隔空翻页与激光笔改为单选：开一个自动关另一个，避免手势冲突；激光笔滑动改为在光标位置模拟手指滑动\n"
@@ -399,6 +401,14 @@ public class SettingsActivity extends Activity {
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         laserLp.setMargins(0, dp(8), 0, dp(4));
         laserCard.addView(laserBtn, laserLp);
+        Switch laserTapSw = makeSwitch("双击笔身点击（光标位置双击）", "laserTap");
+        laserCard.addView(laserTapSw);
+        laserTapSw.setOnCheckedChangeListener((v, c) ->
+            prefs.edit().putBoolean("laserTap", c).apply());
+        Switch laserFfSw = makeSwitch("双击笔身倍速（光标位置按住）", "laserFf");
+        laserCard.addView(laserFfSw);
+        laserFfSw.setOnCheckedChangeListener((v, c) ->
+            prefs.edit().putBoolean("laserFf", c).apply());
         addSlider(laserCard, "激光笔滑动速度", "laserScroll", 3, 9,
             v -> (v + 1) + " 倍",
             "激光笔模式下滑动笔身滚动屏幕的倍数，越大滚得越快（默认 3 倍）",

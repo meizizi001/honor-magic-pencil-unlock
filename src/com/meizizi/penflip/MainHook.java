@@ -168,6 +168,36 @@ public class MainHook implements IXposedHookLoadPackage {
                         return;
                     }
                     XSharedPreferences prefs = new XSharedPreferences("com.meizizi.penflip", "penflip");
+                    // Laser mode double-tap pen body: click / 2x hold strictly
+                    // at the cursor position, in launcher and text apps too.
+                    if (code == 755 && e.getAction() == KeyEvent.ACTION_DOWN) {
+                        Activity act0 = (Activity) param.thisObject;
+                        int laserOn = android.provider.Settings.Global.getInt(
+                                act0.getContentResolver(), "air_mouse_laser_pointer_state", 0);
+                        if (laserOn == 1 && lastCursorX >= 0) {
+                            boolean tapOn = prefs.getBoolean("laserTap", true);
+                            boolean ffOn = prefs.getBoolean("laserFf", false);
+                            if (ffOn && !isLauncher && !"cn.wps.moffice_eng".equals(pkg)) {
+                                if (ffToggle) { ffToggle = false; ffLastRepeatAt = 0; }
+                                else { ffToggle = true; holdAt(act0, lastCursorX, lastCursorY); }
+                                XposedBridge.log("PenFlip laser ff toggle=" + ffToggle
+                                        + " at " + lastCursorX + "," + lastCursorY + " " + pkg);
+                            } else if (tapOn) {
+                                final View decor0 = act0.getWindow().getDecorView();
+                                final float cx0 = lastCursorX, cy0 = lastCursorY;
+                                decor0.post(() -> {
+                                    long t0 = SystemClock.uptimeMillis();
+                                    tap(decor0, t0, cx0, cy0);
+                                    decor0.postDelayed(() ->
+                                        tap(decor0, SystemClock.uptimeMillis(), cx0, cy0), 140);
+                                });
+                                XposedBridge.log("PenFlip laser double click at "
+                                        + cx0 + "," + cy0 + " " + pkg);
+                            }
+                            param.setResult(true);
+                            return;
+                        }
+                    }
                     if (!prefs.getBoolean("enabled", true)) return;
                     if (isLauncher) return;
                     String key = "com.ss.android.ugc.aweme".equals(pkg) ? "douyin"
@@ -315,6 +345,10 @@ public class MainHook implements IXposedHookLoadPackage {
                 protected void beforeHookedMethod(MethodHookParam param) {
                     MotionEvent e = (MotionEvent) param.args[0];
                     int tool = e.getToolType(0);
+                    if (e.getDevice() != null && e.getDevice().getName() != null
+                            && e.getDevice().getName().contains("Magic-Pencil")) {
+                        lastCursorX = e.getX(); lastCursorY = e.getY();
+                    }
                     long nowMs = SystemClock.uptimeMillis();
                     if (nowMs - lastMotionLogAt > 1000) {
                         lastMotionLogAt = nowMs;
@@ -372,6 +406,7 @@ public class MainHook implements IXposedHookLoadPackage {
     private static boolean scrollReentry = false;
     private static long lastWheelAt = 0;
     private static boolean lastWheelNext = false;
+    private static float lastCursorX = -1, lastCursorY = -1;
     private void showCursor(Activity act, float x, float y, final int sizePref, boolean visible) {
         cursorSizePref = sizePref;
         cursorLaser = "com.hihonor.android.launcher".equals(act.getPackageName());
@@ -431,6 +466,28 @@ public class MainHook implements IXposedHookLoadPackage {
     // side of the video (2x speed), not double-tap. Hold an injected
     // touch down while the pen slide area keeps auto-repeating, release
     // ~0.9s after the last repeat (i.e. when the user lets go).
+    private void holdAt(Activity act, float x, float y) {
+        try {
+            final View decor = act.getWindow().getDecorView();
+            if (decor.getWidth() <= 0) return;
+            ffLastRepeatAt = SystemClock.uptimeMillis();
+            if (ffDecor == decor && ffDownTime > 0) return;
+            ffDecor = decor;
+            ffX = x; ffY = y;
+            ffDownTime = SystemClock.uptimeMillis();
+            final long downTime = ffDownTime;
+            decor.post(new Runnable() {
+                public void run() {
+                    decor.dispatchTouchEvent(touch(downTime, MotionEvent.ACTION_DOWN, ffX, ffY));
+                    XposedBridge.log("PenFlip laser ff hold down at cursor");
+                    scheduleFfRelease(decor);
+                }
+            });
+        } catch (Throwable t) {
+            XposedBridge.log("PenFlip holdAt failed: " + t);
+        }
+    }
+
     private void doubleTapRight(Activity act) {
         try {
             final View decor = act.getWindow().getDecorView();
