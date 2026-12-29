@@ -414,7 +414,19 @@ public class MainHook implements IXposedHookLoadPackage {
                             long nowW = SystemClock.uptimeMillis();
                             boolean dirNext = v < 0;
                             if (dirNext == lastWheelNext
-                                    && nowW - lastWheelAt < prefs.getInt("returnMs", 900)) {
+                                    && nowW - lastWheelAt < 350) {
+                                param.setResult(true);
+                                return;
+                            }
+                            // Double-slide (same direction twice within
+                            // 800ms) = double-tap substitute in laser mode,
+                            // where firmware emits no double-tap signal.
+                            if (dirNext == lastWheelNext && lastWheelAt > 0
+                                    && nowW - lastWheelAt < 800
+                                    && prefs.getBoolean("laserTap", true)
+                                    && !prefs.getBoolean("laserFf", false)) {
+                                lastWheelAt = 0;
+                                laserDoubleTap((Activity) param.thisObject, pkg, isLauncher);
                                 param.setResult(true);
                                 return;
                             }
