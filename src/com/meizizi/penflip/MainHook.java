@@ -334,6 +334,18 @@ public class MainHook implements IXposedHookLoadPackage {
                             && e.getDevice().getName().contains("Magic-Pencil")) {
                         float v = e.getAxisValue(MotionEvent.AXIS_VSCROLL);
                         if (v != 0) {
+                            // One pen slide emits a stream of wheel events
+                            // ~500ms apart; only the first may swipe, repeats
+                            // inside the return-key window are dropped.
+                            long nowW = SystemClock.uptimeMillis();
+                            boolean dirNext = v < 0;
+                            if (dirNext == lastWheelNext
+                                    && nowW - lastWheelAt < prefs.getInt("returnMs", 900)) {
+                                param.setResult(true);
+                                return;
+                            }
+                            lastWheelAt = nowW;
+                            lastWheelNext = dirNext;
                             int mult = prefs.getInt("laserScroll", 3);
                             int sens = Math.min(100,
                                     prefs.getInt("sensitivity", 50) * mult / 2);
@@ -358,6 +370,8 @@ public class MainHook implements IXposedHookLoadPackage {
 
     private static View cursorView = null;
     private static boolean scrollReentry = false;
+    private static long lastWheelAt = 0;
+    private static boolean lastWheelNext = false;
     private void showCursor(Activity act, float x, float y, final int sizePref, boolean visible) {
         cursorSizePref = sizePref;
         cursorLaser = "com.hihonor.android.launcher".equals(act.getPackageName());

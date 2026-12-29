@@ -25,9 +25,11 @@ public class SettingsActivity extends Activity {
     // Bump together with AndroidManifest versionName on every release;
     // the changelog is shown in this interface and popped up once
     // after each update.
-    private static final String VERSION = "6.36";
+    private static final String VERSION = "6.37";
     private static final String CHANGELOG =
-            "v6.36 更新日志\n"
+            "v6.37 更新日志\n"
+            + "· 修复激光笔滑一次屏幕滑好几次：一次笔滑发出一串滚轮信号，只认第一个，后续重复信号按回程键窗口忽略\n"
+            + "v6.36\n"
             + "· 隔空翻页与激光笔改为单选：开一个自动关另一个，避免手势冲突；激光笔滑动改为在光标位置模拟手指滑动\n"
             + "v6.35\n"
             + "· 修复激光笔滑动加速在 WPS 不生效：改为放大滚轮信号本身，不再重复发送相同事件\n"
