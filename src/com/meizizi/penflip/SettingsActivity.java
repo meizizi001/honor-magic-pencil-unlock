@@ -25,9 +25,11 @@ public class SettingsActivity extends Activity {
     // Bump together with AndroidManifest versionName on every release;
     // the changelog is shown in this interface and popped up once
     // after each update.
-    private static final String VERSION = "6.32";
+    private static final String VERSION = "6.33";
     private static final String CHANGELOG =
-            "v6.32 更新日志\n"
+            "v6.33 更新日志\n"
+            + "· APK 与系统设置双向同步：APK 里开关隔空翻页/激光笔，系统设置同步开关并给笔发指令；回到 APK 自动按系统值刷新\n"
+            + "v6.32\n"
             + "· 修复隔空翻页/激光笔开关与系统设置不一致：系统单选逻辑延迟关激光时多次恢复对齐，模块激光按钮每次显示前重读系统值\n"
             + "v6.31\n"
             + "· 手机 UI 排版修复：应用方框、蓝色按钮文字、副标题单行\n"
@@ -198,6 +200,23 @@ public class SettingsActivity extends Activity {
     private Switch ffSwitch;
     private boolean narrowUi = false;
     private Runnable laserRefresh;
+    private Switch masterSwitchRef;
+    private Runnable gateFfRef;
+    private boolean syncingUi = false;
+    // Write a system air-mouse state and tell the pen, so APK toggles and
+    // the system settings page always agree.
+    private void syncSystemState(String key, boolean on) {
+        new Thread(() -> {
+            try {
+                String cmd = "settings put global " + key + " " + (on ? 1 : 0);
+                if (key.equals("air_mouse_laser_pointer_state"))
+                    cmd += "; settings put global penflip_laser_intended " + (on ? 1 : 0);
+                Runtime.getRuntime().exec(new String[]{"su", "-c", cmd}).waitFor();
+                dispatchPenCmd(key.equals("air_mouse_laser_pointer_state")
+                        ? (on ? 1 : 2) : (on ? 13 : 14));
+            } catch (Exception ignored) {}
+        }).start();
+    }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -319,9 +338,12 @@ public class SettingsActivity extends Activity {
             ffSwitch.setEnabled(en);
             ffSwitch.setAlpha(en ? 1f : 0.4f);
         };
+        masterSwitchRef = masterSwitch;
+        gateFfRef = gateFf;
         masterSwitch.setOnCheckedChangeListener((v, checked) -> {
             prefs.edit().putBoolean("enabled", checked).apply();
             gateFf.run();
+            if (!syncingUi) syncSystemState("air_mouse_turn_page_state", checked);
         });
         gateFf.run();
         LinearLayout laserCard = rightBox;
@@ -339,41 +361,15 @@ public class SettingsActivity extends Activity {
         };
         final long[] lastGreyTap = {0};
         laserBtn.setOnClickListener(v -> {
-            if (!laserModeOn[0]) {
-                long now = System.currentTimeMillis();
-                if (now - lastGreyTap[0] < 400) {
-                    lastGreyTap[0] = 0;
-                    try {
-                        android.content.Intent it = new android.content.Intent();
-                        it.setClassName("com.hihonor.stylus.floatmenu",
-                                "com.hihonor.stylus.floatmenu.AirMouseActivity");
-                        it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
-                        startActivity(it);
-                    } catch (Exception ex) {
-                        startActivity(new android.content.Intent(
-                                android.provider.Settings.ACTION_SETTINGS));
-                    }
-                } else {
-                    lastGreyTap[0] = now;
-                    Toast.makeText(this, "请打开激光笔模式：系统设置-辅助功能-手写笔-隔空翻页与激光笔-激光笔模式（双击此按钮跳转）",
-                            Toast.LENGTH_LONG).show();
-                }
-                return;
-            }
-            boolean on = !prefs.getBoolean("desktopLaser", true);
+            boolean on = !laserModeOn[0];
+            laserModeOn[0] = on;
             prefs.edit().putBoolean("desktopLaser", on).apply();
-            new Thread(() -> {
-                try {
-                    Runtime.getRuntime().exec(new String[]{"su", "-c", on
-                        ? "settings put global air_mouse_turn_page_state 1; settings put global air_mouse_laser_pointer_state 1"
-                        : "settings put global air_mouse_laser_pointer_state 0; settings put global air_mouse_turn_page_state 1"}).waitFor();
-                    dispatchPenCmd(13);            // turn-page on
-                    dispatchPenCmd(on ? 1 : 2);    // laser on/off
-                } catch (Exception ignored) {}
-            }).start();
+            syncSystemState("air_mouse_laser_pointer_state", on);
+            if (on) syncSystemState("air_mouse_turn_page_state",
+                    prefs.getBoolean("enabled", true));
             markLaser.run();
-            Toast.makeText(this, on ? "桌面激光笔已开启，隔空翻页与激光笔已同时写入开启"
-                    : "桌面激光笔已关闭", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, on ? "激光笔已开启，系统设置已同步"
+                    : "激光笔已关闭，系统设置已同步", Toast.LENGTH_LONG).show();
         });
         markLaser.run();
         laserRefresh = markLaser;
@@ -548,6 +544,15 @@ public class SettingsActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         if (laserRefresh != null) laserRefresh.run();
+        if (masterSwitchRef != null) {
+            boolean turnOn = Settings.Global.getInt(getContentResolver(),
+                    "air_mouse_turn_page_state", 0) == 1;
+            syncingUi = true;
+            masterSwitchRef.setChecked(turnOn);
+            prefs.edit().putBoolean("enabled", turnOn).apply();
+            if (gateFfRef != null) gateFfRef.run();
+            syncingUi = false;
+        }
     }
     private interface Fmt { String f(int v); }
     private interface Conv { int f(int v); }
