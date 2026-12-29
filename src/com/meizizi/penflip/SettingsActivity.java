@@ -25,9 +25,11 @@ public class SettingsActivity extends Activity {
     // Bump together with AndroidManifest versionName on every release;
     // the changelog is shown in this interface and popped up once
     // after each update.
-    private static final String VERSION = "6.33";
+    private static final String VERSION = "6.34";
     private static final String CHANGELOG =
-            "v6.33 更新日志\n"
+            "v6.34 更新日志\n"
+            + "· 激光笔模式滑动速度调节：笔滑滚轮滚动倍数 1–10 倍（默认 3 倍），新增 WPS 适配\n"
+            + "v6.33\n"
             + "· APK 与系统设置双向同步：APK 里开关隔空翻页/激光笔，系统设置同步开关并给笔发指令；回到 APK 自动按系统值刷新\n"
             + "v6.32\n"
             + "· 修复隔空翻页/激光笔开关与系统设置不一致：系统单选逻辑延迟关激光时多次恢复对齐，模块激光按钮每次显示前重读系统值\n"
@@ -282,7 +284,7 @@ public class SettingsActivity extends Activity {
             new Thread(() -> {
                 try {
                     Process p = Runtime.getRuntime().exec(new String[]{"su", "-c",
-                        "am force-stop com.ss.android.ugc.aweme; am force-stop tv.danmaku.bili; am force-stop com.tencent.mobileqq; am force-stop com.tencent.mm; am force-stop com.google.android.youtube; am force-stop com.apple.android.music; am force-stop com.netease.cloudmusic; am force-stop com.kugou.android.lite; am force-stop com.hihonor.stylus.floatmenu; am force-stop com.hihonor.android.launcher"});
+                        "am force-stop com.ss.android.ugc.aweme; am force-stop tv.danmaku.bili; am force-stop com.tencent.mobileqq; am force-stop com.tencent.mm; am force-stop com.google.android.youtube; am force-stop com.apple.android.music; am force-stop com.netease.cloudmusic; am force-stop com.kugou.android.lite; am force-stop com.hihonor.stylus.floatmenu; am force-stop com.hihonor.android.launcher; am force-stop cn.wps.moffice_eng"});
                     p.waitFor();
                 } catch (Exception ignored) {}
             }).start();
@@ -377,6 +379,10 @@ public class SettingsActivity extends Activity {
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         laserLp.setMargins(0, dp(8), 0, dp(4));
         laserCard.addView(laserBtn, laserLp);
+        addSlider(laserCard, "激光笔滑动速度", "laserScroll", 3, 9,
+            v -> (v + 1) + " 倍",
+            "激光笔模式下滑动笔身滚动屏幕的倍数，越大滚得越快（默认 3 倍）",
+            v -> v + 1, v -> Math.max(0, Math.min(9, v - 1)));
 
 
         // Sliders inside 隔空翻页 box
@@ -495,6 +501,7 @@ public class SettingsActivity extends Activity {
         addAppRow(appCard, "QQ", "com.tencent.mobileqq", "qq");
         addAppRow(appCard, "微信", "com.tencent.mm", "wechat");
         addAppRow(appCard, "YouTube", "com.google.android.youtube", "youtube");
+        addAppRow(appCard, "WPS", "cn.wps.moffice_eng", "wps");
         addAppRow(appCard, "MD3音乐（上滑上一首/下滑下一首）", "com.apple.android.music", "md3music", true);
         addAppRow(appCard, "网易云音乐（上滑上一首/下滑下一首）", "com.netease.cloudmusic", "netease", true);
         addAppRow(appCard, "酷狗概念版（上滑上一首/下滑下一首）", "com.kugou.android.lite", "kugou", true);

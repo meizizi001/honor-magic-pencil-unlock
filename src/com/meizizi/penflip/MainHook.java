@@ -36,6 +36,7 @@ public class MainHook implements IXposedHookLoadPackage {
         if (!"com.ss.android.ugc.aweme".equals(pkg) && !"tv.danmaku.bili".equals(pkg)
                 && !"com.tencent.mobileqq".equals(pkg) && !"com.tencent.mm".equals(pkg)
                 && !"com.google.android.youtube".equals(pkg)
+                && !"cn.wps.moffice_eng".equals(pkg)
                 && !"com.hihonor.android.launcher".equals(pkg)
                 && !"com.apple.android.music".equals(pkg)
                 && !"com.netease.cloudmusic".equals(pkg)
@@ -322,6 +323,28 @@ public class MainHook implements IXposedHookLoadPackage {
                     }
                     if (tool == MotionEvent.TOOL_TYPE_FINGER) return;
                     XSharedPreferences prefs = new XSharedPreferences("com.meizizi.penflip", "penflip");
+                    // Laser mode: pen slide arrives as mouse-wheel scroll
+                    // (REL_WHEEL +-1), which scrolls very slowly. Repeat the
+                    // scroll event to multiply speed per user slider.
+                    if (e.getActionMasked() == MotionEvent.ACTION_SCROLL
+                            && e.getDevice() != null
+                            && e.getDevice().getName() != null
+                            && e.getDevice().getName().contains("Magic-Pencil")
+                            && !scrollReentry) {
+                        int mult = prefs.getInt("laserScroll", 3);
+                        if (mult > 1) {
+                            Activity act2 = (Activity) param.thisObject;
+                            scrollReentry = true;
+                            try {
+                                for (int i = 1; i < mult; i++)
+                                    act2.dispatchGenericMotionEvent(MotionEvent.obtain(e));
+                            } catch (Throwable ignored) {}
+                            scrollReentry = false;
+                            XposedBridge.log("PenFlip laser scroll x" + mult
+                                    + " v=" + e.getAxisValue(MotionEvent.AXIS_VSCROLL)
+                                    + " pkg=" + pkg);
+                        }
+                    }
                     if (!prefs.getBoolean("enabled", true) || !prefs.getBoolean("cursor", true)) return;
                     if (isLauncher && !prefs.getBoolean("desktopLaser", true)) return;
                     Activity act = (Activity) param.thisObject;
@@ -333,6 +356,7 @@ public class MainHook implements IXposedHookLoadPackage {
     }
 
     private static View cursorView = null;
+    private static boolean scrollReentry = false;
     private void showCursor(Activity act, float x, float y, final int sizePref, boolean visible) {
         cursorSizePref = sizePref;
         cursorLaser = "com.hihonor.android.launcher".equals(act.getPackageName());
