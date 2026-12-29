@@ -25,9 +25,11 @@ public class SettingsActivity extends Activity {
     // Bump together with AndroidManifest versionName on every release;
     // the changelog is shown in this interface and popped up once
     // after each update.
-    private static final String VERSION = "6.49";
+    private static final String VERSION = "6.50";
     private static final String CHANGELOG =
-            "v6.49 更新日志\n"
+            "v6.50 更新日志\n"
+            + "· 修复设置同步丢失导致倍速/双击切换不生效\n"
+            + "v6.49\n"
             + "· 修复切换到双击倍速后仍模拟双击的 bug\n"
             + "v6.48\n"
             + "· 适配图库双击功能（作用域需勾选图库）\n"
@@ -615,6 +617,7 @@ public class SettingsActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        syncRemotePrefs();
         if (laserRefresh != null) laserRefresh.run();
         if (masterSwitchRef != null) {
             boolean turnOn = Settings.Global.getInt(getContentResolver(),
@@ -863,6 +866,7 @@ public class SettingsActivity extends Activity {
 
     // Mirror local settings into the framework remote preferences that
     // hooked apps read via the modern Xposed API.
+    private static SharedPreferences.OnSharedPreferenceChangeListener remoteMirror;
     private void syncRemotePrefs() {
         try {
             io.github.libxposed.service.XposedServiceHelper.registerListener(
@@ -880,7 +884,7 @@ public class SettingsActivity extends Activity {
                                 else if (v instanceof Float) ed.putFloat(e.getKey(), (Float) v);
                             }
                             ed.apply();
-                            prefs.registerOnSharedPreferenceChangeListener((sp, key) -> {
+                            remoteMirror = (sp, key) -> {
                                 try {
                                     Object v = sp.getAll().get(key);
                                     SharedPreferences.Editor e2 = remote.edit();
@@ -892,7 +896,8 @@ public class SettingsActivity extends Activity {
                                     else e2.remove(key);
                                     e2.apply();
                                 } catch (Throwable ignored) {}
-                            });
+                            };
+                            prefs.registerOnSharedPreferenceChangeListener(remoteMirror);
                         } catch (Throwable ignored) {}
                     }
                     public void onServiceDied(io.github.libxposed.service.XposedService service) {}
