@@ -25,9 +25,11 @@ public class SettingsActivity extends Activity {
     // Bump together with AndroidManifest versionName on every release;
     // the changelog is shown in this interface and popped up once
     // after each update.
-    private static final String VERSION = "6.34";
+    private static final String VERSION = "6.35";
     private static final String CHANGELOG =
-            "v6.34 更新日志\n"
+            "v6.35 更新日志\n"
+            + "· 修复激光笔滑动加速在 WPS 不生效：改为放大滚轮信号本身，不再重复发送相同事件\n"
+            + "v6.34\n"
             + "· 激光笔模式滑动速度调节：笔滑滚轮滚动倍数 1–10 倍（默认 3 倍），新增 WPS 适配\n"
             + "v6.33\n"
             + "· APK 与系统设置双向同步：APK 里开关隔空翻页/激光笔，系统设置同步开关并给笔发指令；回到 APK 自动按系统值刷新\n"

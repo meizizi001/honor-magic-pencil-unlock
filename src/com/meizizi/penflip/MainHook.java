@@ -324,8 +324,9 @@ public class MainHook implements IXposedHookLoadPackage {
                     if (tool == MotionEvent.TOOL_TYPE_FINGER) return;
                     XSharedPreferences prefs = new XSharedPreferences("com.meizizi.penflip", "penflip");
                     // Laser mode: pen slide arrives as mouse-wheel scroll
-                    // (REL_WHEEL +-1), which scrolls very slowly. Repeat the
-                    // scroll event to multiply speed per user slider.
+                    // (REL_WHEEL +-1), which scrolls very slowly. Dispatch a
+                    // single event with the scroll axis scaled by the slider;
+                    // repeating identical events is ignored by some apps.
                     if (e.getActionMasked() == MotionEvent.ACTION_SCROLL
                             && e.getDevice() != null
                             && e.getDevice().getName() != null
@@ -333,16 +334,41 @@ public class MainHook implements IXposedHookLoadPackage {
                             && !scrollReentry) {
                         int mult = prefs.getInt("laserScroll", 3);
                         if (mult > 1) {
-                            Activity act2 = (Activity) param.thisObject;
-                            scrollReentry = true;
                             try {
-                                for (int i = 1; i < mult; i++)
-                                    act2.dispatchGenericMotionEvent(MotionEvent.obtain(e));
-                            } catch (Throwable ignored) {}
-                            scrollReentry = false;
-                            XposedBridge.log("PenFlip laser scroll x" + mult
-                                    + " v=" + e.getAxisValue(MotionEvent.AXIS_VSCROLL)
-                                    + " pkg=" + pkg);
+                                int pc = e.getPointerCount();
+                                MotionEvent.PointerProperties[] props =
+                                        new MotionEvent.PointerProperties[pc];
+                                MotionEvent.PointerCoords[] coords =
+                                        new MotionEvent.PointerCoords[pc];
+                                for (int i = 0; i < pc; i++) {
+                                    props[i] = new MotionEvent.PointerProperties();
+                                    e.getPointerProperties(i, props[i]);
+                                    coords[i] = new MotionEvent.PointerCoords();
+                                    e.getPointerCoords(i, coords[i]);
+                                    coords[i].setAxisValue(MotionEvent.AXIS_VSCROLL,
+                                            e.getAxisValue(MotionEvent.AXIS_VSCROLL, i) * mult);
+                                    coords[i].setAxisValue(MotionEvent.AXIS_HSCROLL,
+                                            e.getAxisValue(MotionEvent.AXIS_HSCROLL, i) * mult);
+                                }
+                                MotionEvent scaled = MotionEvent.obtain(
+                                        e.getDownTime(), e.getEventTime(), e.getAction(),
+                                        pc, props, coords, e.getMetaState(), e.getButtonState(),
+                                        e.getXPrecision(), e.getYPrecision(), e.getDeviceId(),
+                                        e.getEdgeFlags(), e.getSource(), e.getFlags());
+                                Activity act2 = (Activity) param.thisObject;
+                                scrollReentry = true;
+                                act2.dispatchGenericMotionEvent(scaled);
+                                scrollReentry = false;
+                                scaled.recycle();
+                                param.setResult(true);
+                                XposedBridge.log("PenFlip laser scroll scaled x" + mult
+                                        + " v=" + e.getAxisValue(MotionEvent.AXIS_VSCROLL)
+                                        + " pkg=" + pkg);
+                                return;
+                            } catch (Throwable t) {
+                                scrollReentry = false;
+                                XposedBridge.log("PenFlip laser scroll err " + t);
+                            }
                         }
                     }
                     if (!prefs.getBoolean("enabled", true) || !prefs.getBoolean("cursor", true)) return;
