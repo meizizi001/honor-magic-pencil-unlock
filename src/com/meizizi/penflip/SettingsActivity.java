@@ -25,9 +25,11 @@ public class SettingsActivity extends Activity {
     // Bump together with AndroidManifest versionName on every release;
     // the changelog is shown in this interface and popped up once
     // after each update.
-    private static final String VERSION = "6.31";
+    private static final String VERSION = "6.32";
     private static final String CHANGELOG =
-            "v6.31 更新日志\n"
+            "v6.32 更新日志\n"
+            + "· 修复隔空翻页/激光笔开关与系统设置不一致：系统单选逻辑延迟关激光时多次恢复对齐，模块激光按钮每次显示前重读系统值\n"
+            + "v6.31\n"
             + "· 手机 UI 排版修复：应用方框、蓝色按钮文字、副标题单行\n"
             + "v6.30\n"
             + "· 三个蓝色按钮等高对齐，文字单行居中\n"
@@ -195,6 +197,7 @@ public class SettingsActivity extends Activity {
     private final java.util.List<Button> ffSideBtns = new java.util.ArrayList<>();
     private Switch ffSwitch;
     private boolean narrowUi = false;
+    private Runnable laserRefresh;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -327,6 +330,8 @@ public class SettingsActivity extends Activity {
         final boolean[] laserModeOn = {Settings.Global.getInt(getContentResolver(),
                 "air_mouse_laser_pointer_state", 0) == 1};
         final Runnable markLaser = () -> {
+            laserModeOn[0] = Settings.Global.getInt(getContentResolver(),
+                    "air_mouse_laser_pointer_state", 0) == 1;
             boolean on = prefs.getBoolean("desktopLaser", true) && laserModeOn[0];
             laserBtn.setText("强制全局激光笔模式：" + (on ? "已开启" : "未开启"));
             laserBtn.setBackground(cardBg(on ? 0xFF2F6BFF : 0xFFE3E5EA, 14));
@@ -371,6 +376,7 @@ public class SettingsActivity extends Activity {
                     : "桌面激光笔已关闭", Toast.LENGTH_LONG).show();
         });
         markLaser.run();
+        laserRefresh = markLaser;
         LinearLayout.LayoutParams laserLp = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         laserLp.setMargins(0, dp(8), 0, dp(4));
@@ -539,6 +545,10 @@ public class SettingsActivity extends Activity {
         }
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        if (laserRefresh != null) laserRefresh.run();
+    }
     private interface Fmt { String f(int v); }
     private interface Conv { int f(int v); }
     private void addSlider(LinearLayout parent, String name, final String key, int def, int max,

@@ -98,7 +98,11 @@ public class MainHook implements IXposedHookLoadPackage {
                             // via hnbluetoothpencilmanager. Without it the
                             // laser/turn-page function silently stays off.
                             final int st = snapTurn, sl = snapLaser;
-                            pBtn.postDelayed(() -> {
+                            // Re-apply at several delays: the system's
+                            // single-choice logic can run after our first
+                            // restore and silently turn the laser back off,
+                            // leaving switch display and settings inconsistent.
+                            Runnable restoreBoth = () -> {
                                 int turn = st >= 0 ? st : android.provider.Settings.Global.getInt(
                                     ctx.getContentResolver(), "air_mouse_turn_page_state", 0);
                                 int intended = android.provider.Settings.Global.getInt(
@@ -113,7 +117,10 @@ public class MainHook implements IXposedHookLoadPackage {
                                 refreshBoth.run();
                                 dispatchPen(ctx, "air_mouse_turn_page_state", turn == 1);
                                 dispatchPen(ctx, "air_mouse_laser_pointer_state", laser == 1);
-                            }, 700);
+                            };
+                            pBtn.postDelayed(restoreBoth, 700);
+                            pBtn.postDelayed(restoreBoth, 1600);
+                            pBtn.postDelayed(restoreBoth, 3200);
                             // Whole-row independent toggles. Touch is consumed
                             // before CompoundButton/RadioGroup or the system's
                             // single-choice handler can run, so clicking the
