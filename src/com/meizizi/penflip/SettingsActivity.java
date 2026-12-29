@@ -25,9 +25,11 @@ public class SettingsActivity extends Activity {
     // Bump together with AndroidManifest versionName on every release;
     // the changelog is shown in this interface and popped up once
     // after each update.
-    private static final String VERSION = "6.50";
+    private static final String VERSION = "6.51";
     private static final String CHANGELOG =
-            "v6.50 更新日志\n"
+            "v6.51 更新日志\n"
+            + "· 倍速/双击模式改走系统设置同步，切换立即生效\n"
+            + "v6.50\n"
             + "· 修复设置同步丢失导致倍速/双击切换不生效\n"
             + "v6.49\n"
             + "· 修复切换到双击倍速后仍模拟双击的 bug\n"
@@ -377,11 +379,13 @@ public class SettingsActivity extends Activity {
         swCard.addView(turnTapSw);
         ffSwitch.setOnCheckedChangeListener((v, checked) -> {
             prefs.edit().putBoolean("fastforward", checked).apply();
+            if (checked) writeTapMode(false);
             if (checked && turnTapSw.isChecked()) turnTapSw.setChecked(false);
             updateFfSideEnabled();
         });
         turnTapSw.setOnCheckedChangeListener((v, checked) -> {
             prefs.edit().putBoolean("turnTap", checked).apply();
+            if (checked) writeTapMode(true);
             if (checked && ffSwitch.isChecked()) ffSwitch.setChecked(false);
             updateFfSideEnabled();
         });
@@ -866,6 +870,14 @@ public class SettingsActivity extends Activity {
 
     // Mirror local settings into the framework remote preferences that
     // hooked apps read via the modern Xposed API.
+    private void writeTapMode(boolean tap) {
+        try { Settings.Global.putInt(getContentResolver(), "penflip_tap_mode", tap ? 1 : 0); }
+        catch (Throwable ignored) {}
+        new Thread(() -> { try {
+            Runtime.getRuntime().exec(new String[]{"su", "-c",
+                "settings put global penflip_tap_mode " + (tap ? 1 : 0)}).waitFor();
+        } catch (Exception ignored) {} }).start();
+    }
     private static SharedPreferences.OnSharedPreferenceChangeListener remoteMirror;
     private void syncRemotePrefs() {
         try {
