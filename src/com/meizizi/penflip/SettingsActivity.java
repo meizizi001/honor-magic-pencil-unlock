@@ -25,9 +25,11 @@ public class SettingsActivity extends Activity {
     // Bump together with AndroidManifest versionName on every release;
     // the changelog is shown in this interface and popped up once
     // after each update.
-    private static final String VERSION = "6.39";
+    private static final String VERSION = "6.40";
     private static final String CHANGELOG =
-            "v6.39 更新日志\n"
+            "v6.40 更新日志\n"
+            + "· 激光滑动适配全部隔空翻页应用（音乐保持切歌不变）；双击笔身兼容鼠标按键信号\n"
+            + "v6.39\n"
             + "· 修复双击笔身不生效（不再被系统激光值误拦）；点击与倍速改为单选，开一个自动关另一个\n"
             + "v6.38\n"
             + "· 激光笔方框新增双击笔身点击/倍速开关：桌面与文字应用全局生效，动作严格在光标位置\n"

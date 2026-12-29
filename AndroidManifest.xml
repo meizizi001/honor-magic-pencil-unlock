@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.meizizi.penflip"
-    android:versionCode="90"
-    android:versionName="6.39">
+    android:versionCode="91"
+    android:versionName="6.40">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
     <queries>
         <package android:name="com.ss.android.ugc.aweme"/>
