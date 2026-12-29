@@ -25,9 +25,12 @@ public class SettingsActivity extends Activity {
     // Bump together with AndroidManifest versionName on every release;
     // the changelog is shown in this interface and popped up once
     // after each update.
-    private static final String VERSION = "6.43";
+    private static final String VERSION = "6.44";
     private static final String CHANGELOG =
-            "v6.43 更新日志\n"
+            "v6.44 更新日志\n"
+            + "· 取消激光笔双击功能，删除激光笔方框两个双击按钮\n"
+            + "· 隔空翻页方框新增双击点击：模拟双击屏幕（与双击快进单选）\n"
+            + "v6.43\n"
             + "· 激光模式双滑代替双击：同方向快速滑两次在光标位置双击屏幕\n"
             + "v6.42\n"
             + "· 激光模式强制抓取隔空翻页双击信号：开激光时同步向笔发翻页指令\n"
@@ -355,9 +358,16 @@ public class SettingsActivity extends Activity {
         swCard.addView(masterSwitch);
         ffSwitch = makeSwitch("双击笔身快进", "fastforward");
         swCard.addView(ffSwitch);
+        Switch turnTapSw = makeSwitch("双击点击（模拟双击屏幕）", "turnTap");
+        swCard.addView(turnTapSw);
         ffSwitch.setOnCheckedChangeListener((v, checked) -> {
             prefs.edit().putBoolean("fastforward", checked).apply();
+            if (checked && turnTapSw.isChecked()) turnTapSw.setChecked(false);
             updateFfSideEnabled();
+        });
+        turnTapSw.setOnCheckedChangeListener((v, checked) -> {
+            prefs.edit().putBoolean("turnTap", checked).apply();
+            if (checked && ffSwitch.isChecked()) ffSwitch.setChecked(false);
         });
         Runnable gateFf = () -> {
             boolean en = prefs.getBoolean("enabled", true);
@@ -417,20 +427,6 @@ public class SettingsActivity extends Activity {
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         laserLp.setMargins(0, dp(8), 0, dp(4));
         laserCard.addView(laserBtn, laserLp);
-        Switch laserTapSw = makeSwitch("双击笔身点击（光标位置双击）", "laserTap");
-        laserCard.addView(laserTapSw);
-        laserTapSw.setOnCheckedChangeListener((v, c) -> {
-            prefs.edit().putBoolean("laserTap", c).apply();
-            if (c && laserFfSwRef != null && laserFfSwRef.isChecked())
-                laserFfSwRef.setChecked(false);
-        });
-        Switch laserFfSw = makeSwitch("双击笔身倍速（光标位置按住）", "laserFf");
-        laserCard.addView(laserFfSw);
-        laserFfSwRef = laserFfSw;
-        laserFfSw.setOnCheckedChangeListener((v, c) -> {
-            prefs.edit().putBoolean("laserFf", c).apply();
-            if (c && laserTapSw.isChecked()) laserTapSw.setChecked(false);
-        });
         addSlider(laserCard, "激光笔滑动速度", "laserScroll", 3, 9,
             v -> (v + 1) + " 倍",
             "激光笔模式下滑动笔身滚动屏幕的倍数，越大滚得越快（默认 3 倍）",

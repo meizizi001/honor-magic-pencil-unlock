@@ -194,36 +194,23 @@ public class MainHook implements IXposedHookLoadPackage {
                         return;
                     }
                     XSharedPreferences prefs = new XSharedPreferences("com.meizizi.penflip", "penflip");
-                    // Laser mode double-tap pen body: click / 2x hold strictly
-                    // at the cursor position, in launcher and text apps too.
-                    if (code == 755 && e.getAction() == KeyEvent.ACTION_DOWN) {
+                    // Turn-page double-tap click: simulate double-clicking
+                    // the screen at the cursor position.
+                    if (code == 755 && e.getAction() == KeyEvent.ACTION_DOWN
+                            && prefs.getBoolean("turnTap", false)) {
                         Activity act0 = (Activity) param.thisObject;
-                        // Do not gate on the system laser value: it can read
-                        // 0 while the pen is in laser mode, which silently
-                        // disabled the action. Switches + cursor decide.
-                        if (lastCursorX >= 0) {
-                            boolean tapOn = prefs.getBoolean("laserTap", true);
-                            boolean ffOn = prefs.getBoolean("laserFf", false);
-                            if (ffOn && !isLauncher && !"cn.wps.moffice_eng".equals(pkg)) {
-                                if (ffToggle) { ffToggle = false; ffLastRepeatAt = 0; }
-                                else { ffToggle = true; holdAt(act0, lastCursorX, lastCursorY); }
-                                XposedBridge.log("PenFlip laser ff toggle=" + ffToggle
-                                        + " at " + lastCursorX + "," + lastCursorY + " " + pkg);
-                            } else if (tapOn) {
-                                final View decor0 = act0.getWindow().getDecorView();
-                                final float cx0 = lastCursorX, cy0 = lastCursorY;
-                                decor0.post(() -> {
-                                    long t0 = SystemClock.uptimeMillis();
-                                    tap(decor0, t0, cx0, cy0);
-                                    decor0.postDelayed(() ->
-                                        tap(decor0, SystemClock.uptimeMillis(), cx0, cy0), 140);
-                                });
-                                XposedBridge.log("PenFlip laser double click at "
-                                        + cx0 + "," + cy0 + " " + pkg);
-                            }
-                            param.setResult(true);
-                            return;
-                        }
+                        View decor0 = act0.getWindow().getDecorView();
+                        float cx0 = lastCursorX >= 0 ? lastCursorX : decor0.getWidth() / 2f;
+                        float cy0 = lastCursorY >= 0 ? lastCursorY : decor0.getHeight() / 2f;
+                        decor0.post(() -> {
+                            tap(decor0, SystemClock.uptimeMillis(), cx0, cy0);
+                            decor0.postDelayed(() ->
+                                tap(decor0, SystemClock.uptimeMillis(), cx0, cy0), 140);
+                        });
+                        XposedBridge.log("PenFlip turn double click at "
+                                + cx0 + "," + cy0 + " " + pkg);
+                        param.setResult(true);
+                        return;
                     }
                     if (!prefs.getBoolean("enabled", true)) return;
                     if (isLauncher) return;
@@ -415,18 +402,6 @@ public class MainHook implements IXposedHookLoadPackage {
                             boolean dirNext = v < 0;
                             if (dirNext == lastWheelNext
                                     && nowW - lastWheelAt < 350) {
-                                param.setResult(true);
-                                return;
-                            }
-                            // Double-slide (same direction twice within
-                            // 800ms) = double-tap substitute in laser mode,
-                            // where firmware emits no double-tap signal.
-                            if (dirNext == lastWheelNext && lastWheelAt > 0
-                                    && nowW - lastWheelAt < 800
-                                    && prefs.getBoolean("laserTap", true)
-                                    && !prefs.getBoolean("laserFf", false)) {
-                                lastWheelAt = 0;
-                                laserDoubleTap((Activity) param.thisObject, pkg, isLauncher);
                                 param.setResult(true);
                                 return;
                             }
