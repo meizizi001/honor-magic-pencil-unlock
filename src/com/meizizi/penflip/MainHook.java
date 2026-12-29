@@ -37,6 +37,7 @@ public class MainHook implements IXposedHookLoadPackage {
                 && !"com.tencent.mobileqq".equals(pkg) && !"com.tencent.mm".equals(pkg)
                 && !"com.google.android.youtube".equals(pkg)
                 && !"cn.wps.moffice_eng".equals(pkg)
+                && !"com.hihonor.notepad".equals(pkg)
                 && !"com.hihonor.android.launcher".equals(pkg)
                 && !"com.apple.android.music".equals(pkg)
                 && !"com.netease.cloudmusic".equals(pkg)
@@ -197,7 +198,7 @@ public class MainHook implements IXposedHookLoadPackage {
                     // Turn-page double-tap click: simulate double-clicking
                     // the screen at the cursor position.
                     if (code == 755 && e.getAction() == KeyEvent.ACTION_DOWN
-                            && prefs.getBoolean("turnTap", false)) {
+                            && prefs.getBoolean("turnTap", true)) {
                         Activity act0 = (Activity) param.thisObject;
                         View decor0 = act0.getWindow().getDecorView();
                         float cx0 = lastCursorX >= 0 ? lastCursorX : decor0.getWidth() / 2f;

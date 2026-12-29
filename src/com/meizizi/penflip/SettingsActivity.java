@@ -25,9 +25,12 @@ public class SettingsActivity extends Activity {
     // Bump together with AndroidManifest versionName on every release;
     // the changelog is shown in this interface and popped up once
     // after each update.
-    private static final String VERSION = "6.44";
+    private static final String VERSION = "6.45";
     private static final String CHANGELOG =
-            "v6.44 更新日志\n"
+            "v6.45 更新日志\n"
+            + "· 双击点击默认开启，与双击倍速严格二选一\n"
+            + "· 适配荣耀桌面双击打开应用、荣耀笔记双击点击\n"
+            + "v6.44\n"
             + "· 取消激光笔双击功能，删除激光笔方框两个双击按钮\n"
             + "· 隔空翻页方框新增双击点击：模拟双击屏幕（与双击快进单选）\n"
             + "v6.43\n"
@@ -311,7 +314,7 @@ public class SettingsActivity extends Activity {
             new Thread(() -> {
                 try {
                     Process p = Runtime.getRuntime().exec(new String[]{"su", "-c",
-                        "am force-stop com.ss.android.ugc.aweme; am force-stop tv.danmaku.bili; am force-stop com.tencent.mobileqq; am force-stop com.tencent.mm; am force-stop com.google.android.youtube; am force-stop com.apple.android.music; am force-stop com.netease.cloudmusic; am force-stop com.kugou.android.lite; am force-stop com.hihonor.stylus.floatmenu; am force-stop com.hihonor.android.launcher; am force-stop cn.wps.moffice_eng"});
+                        "am force-stop com.ss.android.ugc.aweme; am force-stop tv.danmaku.bili; am force-stop com.tencent.mobileqq; am force-stop com.tencent.mm; am force-stop com.google.android.youtube; am force-stop com.apple.android.music; am force-stop com.netease.cloudmusic; am force-stop com.kugou.android.lite; am force-stop com.hihonor.stylus.floatmenu; am force-stop com.hihonor.android.launcher; am force-stop cn.wps.moffice_eng; am force-stop com.hihonor.notepad"});
                     p.waitFor();
                 } catch (Exception ignored) {}
             }).start();
@@ -550,6 +553,7 @@ public class SettingsActivity extends Activity {
         addAppRow(appCard, "微信", "com.tencent.mm", "wechat");
         addAppRow(appCard, "YouTube", "com.google.android.youtube", "youtube");
         addAppRow(appCard, "WPS", "cn.wps.moffice_eng", "wps");
+        addAppRow(appCard, "荣耀笔记", "com.hihonor.notepad", "notepad");
         addAppRow(appCard, "MD3音乐（上滑上一首/下滑下一首）", "com.apple.android.music", "md3music", true);
         addAppRow(appCard, "网易云音乐（上滑上一首/下滑下一首）", "com.netease.cloudmusic", "netease", true);
         addAppRow(appCard, "酷狗概念版（上滑上一首/下滑下一首）", "com.kugou.android.lite", "kugou", true);
