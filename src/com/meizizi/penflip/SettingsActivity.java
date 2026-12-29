@@ -25,9 +25,11 @@ public class SettingsActivity extends Activity {
     // Bump together with AndroidManifest versionName on every release;
     // the changelog is shown in this interface and popped up once
     // after each update.
-    private static final String VERSION = "6.41";
+    private static final String VERSION = "6.42";
     private static final String CHANGELOG =
-            "v6.41 更新日志\n"
+            "v6.42 更新日志\n"
+            + "· 激光模式强制抓取隔空翻页双击信号：开激光时同步向笔发翻页指令\n"
+            + "v6.41\n"
             + "· 双击笔身信号诊断：监听系统笔管理应用，定位激光模式双击信号\n"
             + "v6.40\n"
             + "· 激光滑动适配全部隔空翻页应用（音乐保持切歌不变）；双击笔身兼容鼠标按键信号\n"
@@ -231,6 +233,11 @@ public class SettingsActivity extends Activity {
                 Runtime.getRuntime().exec(new String[]{"su", "-c", cmd}).waitFor();
                 dispatchPenCmd(key.equals("air_mouse_laser_pointer_state")
                         ? (on ? 1 : 2) : (on ? 13 : 14));
+                // Laser firmware alone emits no double-tap; also send the
+                // turn-page command so the pen reports double-tap (755)
+                // while laser stays on. Settings value stays single-choice.
+                if (key.equals("air_mouse_laser_pointer_state") && on)
+                    dispatchPenCmd(13);
             } catch (Exception ignored) {}
         }).start();
     }

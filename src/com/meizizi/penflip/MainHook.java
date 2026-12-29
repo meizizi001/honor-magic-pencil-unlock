@@ -829,6 +829,8 @@ public class MainHook implements IXposedHookLoadPackage {
             it.putExtra("deviceType", "stylus");
             ctx.startService(it);
             XposedBridge.log("PenFlip dispatch " + key + "=" + (on ? 1 : 0));
+            if ("air_mouse_laser_pointer_state".equals(key) && on)
+                dispatchPen(ctx, "air_mouse_turn_page_state", true);
         } catch (Throwable t) { XposedBridge.log("PenFlip dispatch err " + t); }
     }
 
